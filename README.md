@@ -4,6 +4,29 @@ A small Windows desktop player for YouTube Music. It shows the full site in its 
 
 Unofficial project. Not affiliated with, or endorsed by, YouTube or Google.
 
+![A small browser app window still shows a web page, while the same window in Music Mini shows the cover, title, progress bar and playback buttons](docs/shrink.png)
+
+![With Music Mini minimized, the cover and playback buttons appear on the taskbar next to the clock](docs/taskbar.png)
+
+![A taller mini player with a large cover, and the taskbar preview with cover, title and playback buttons](docs/more.png)
+
+*The images show the Music Mini interface with a made-up song. Window frames, taskbars and the browser app are simplified drawings.*
+
+## Compared with the browser app
+
+This compares Music Mini with YouTube Music installed as an app from Chrome.
+
+| | Browser app | Music Mini |
+|---|---|---|
+| Small window | Same web page, squeezed | Mini player |
+| Controls on the taskbar | No, use the Windows media controls | Yes, while minimized |
+| Taskbar icon | YouTube Music logo | Current cover |
+| Always on top | No | Yes, in the mini player |
+| Signing in | Uses your existing browser session | Separate, and Google may refuse it |
+| Memory | Shares processes with an open browser | Similar to a separate browser tab |
+
+If you always have Chrome open and do not need the mini player or taskbar controls, the browser app is the lighter choice.
+
 ## Download
 
 1. Get `MusicMini.exe` from the [latest release](../../releases/latest).
