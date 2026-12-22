@@ -6,11 +6,13 @@ Unofficial project. Not affiliated with, or endorsed by, YouTube or Google.
 
 ![A small browser app window still shows a web page, while the same window in Music Mini shows the cover, title, progress bar and playback buttons](docs/shrink.png)
 
+![A button in the player bar turns the full window into a mini player in the bottom-right corner of the screen, right above the taskbar](docs/corner.png)
+
 ![With Music Mini minimized, the cover and playback buttons appear on the taskbar next to the clock](docs/taskbar.png)
 
 ![A taller mini player with a large cover, and the taskbar preview with cover, title and playback buttons](docs/more.png)
 
-*The images show the Music Mini interface with a made-up song. Window frames, taskbars and the browser app are simplified drawings.*
+*The images show the Music Mini interface with a made-up song. The full window, desktop, taskbars and browser app are simplified drawings.*
 
 ## Compared with the browser app
 
@@ -22,6 +24,7 @@ This compares Music Mini with YouTube Music installed as an app from Chrome.
 | Controls on the taskbar | No, use the Windows media controls | Yes, while minimized |
 | Taskbar icon | YouTube Music logo | Current cover |
 | Always on top | No | Yes, in the mini player |
+| Title bar | Yes | None, the window buttons are part of the app |
 | Signing in | Uses your existing browser session | Separate, and Google may refuse it |
 | Memory | Shares processes with an open browser | Similar to a separate browser tab |
 
@@ -38,8 +41,9 @@ The exe is not code-signed, so Windows SmartScreen may warn you the first time. 
 
 ## Features
 
-- **Full view:** the regular YouTube Music site, with search, playlists and lyrics. The sidebar hides when the window is narrow.
-- **Mini player:** make the window smaller than 500 px wide or 380 px high to get the cover, title, progress bar and controls. Click the cover to play or pause.
+- **Full view:** the regular YouTube Music site, with search, playlists and lyrics. The sidebar hides when the window is narrow. There is no title bar: the window buttons sit at the end of the top row.
+- **Mini player:** make the window smaller than 500 px wide or 380 px high to get the cover, title, progress bar and controls. Click the cover to play or pause. The window buttons appear only while you point at the player.
+- **Dock to the corner:** while a song is loaded, the button at the right end of the player bar turns the window into a mini player in the bottom-right corner, right above the taskbar.
 - **Taskbar controls:** while the window is minimized and music is playing, the cover and the previous, play/pause and next buttons sit next to the system tray. They stay for 30 seconds after you pause.
 - **Taskbar icon:** shows the current cover. Hover over it for a preview with playback buttons.
 - **Always on top:** use the pin button in the mini player.
@@ -47,6 +51,8 @@ The exe is not code-signed, so Windows SmartScreen may warn you the first time. 
 | Action | How |
 |---|---|
 | Switch between full view and mini player | `Ctrl+M` |
+| Go back to the full view | Point at the mini player and click its middle window button |
+| Move the window | Drag an empty part of the top row or of the mini player |
 | Open the window from the taskbar controls | Click the cover |
 | Hide the taskbar controls until the next start | Right-click them |
 

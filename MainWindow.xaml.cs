@@ -29,6 +29,8 @@ namespace MusicMini
         [DataMember(Name = "playing")] public bool Playing;
         [DataMember(Name = "position")] public double Position;
         [DataMember(Name = "duration")] public double Duration;
+        /// <summary>Terisi kalau pesannya dari tombol jendela di halaman, bukan info lagu.</summary>
+        [DataMember(Name = "window")] public string Window;
     }
 
     public partial class MainWindow : Window
@@ -56,7 +58,7 @@ namespace MusicMini
             LoadSettings();
             SourceInitialized += OnSourceInitialized;
             SizeChanged += (s, e) => UpdateMode();
-            StateChanged += (s, e) => { UpdateMode(); UpdateMemory(); panel.Minimized = WindowState == WindowState.Minimized; };
+            StateChanged += (s, e) => { UpdateMode(); UpdateMemory(); panel.Minimized = WindowState == WindowState.Minimized; FitMaximized(); SendMaximized(); };
             PreviewKeyDown += OnKey;
             Closing += (s, e) => SaveSettings();
             Loaded += async (s, e) => await StartWeb();
@@ -94,12 +96,29 @@ namespace MusicMini
             CoreWebView2 core = Web.CoreWebView2;
             core.Settings.IsStatusBarEnabled = false;
             core.WebMessageReceived += OnMessage;
+            core.ContentLoading += (s, e) => Strip.Visibility = Visibility.Visible; // halaman baru belum tentu punya tombol
             core.NewWindowRequested += OnNewWindow;
+            core.Settings.AreDefaultScriptDialogsEnabled = false;
+            core.ScriptDialogOpening += OnDialog;
             using (var reader = new StreamReader(typeof(MainWindow).Assembly.GetManifestResourceStream("bridge.js")))
                 await core.AddScriptToExecuteOnDocumentCreatedAsync(reader.ReadToEnd());
             core.Navigate(Home);
             ready = true;
             UpdateMode();
+        }
+
+        // "Leave site?" saat lagu diputar langsung disetujui, dialog lain tetap ditampilkan
+        void OnDialog(object sender, CoreWebView2ScriptDialogOpeningEventArgs e)
+        {
+            if (e.Kind == CoreWebView2ScriptDialogKind.Beforeunload) { e.Accept(); return; }
+            if (e.Kind == CoreWebView2ScriptDialogKind.Prompt) return;
+            CoreWebView2Deferral wait = e.GetDeferral();
+            Dispatcher.BeginInvoke(new Action(() =>
+            {
+                var buttons = e.Kind == CoreWebView2ScriptDialogKind.Confirm ? MessageBoxButton.OKCancel : MessageBoxButton.OK;
+                if (MessageBox.Show(this, e.Message, "Music Mini", buttons) == MessageBoxResult.OK) e.Accept();
+                wait.Complete();
+            }));
         }
 
         // Link luar dibuka di browser biasa, login Google tetap di jendela ini
@@ -117,6 +136,7 @@ namespace MusicMini
             Song next;
             using (var stream = new MemoryStream(Encoding.UTF8.GetBytes(e.WebMessageAsJson)))
                 next = (Song)new DataContractJsonSerializer(typeof(Song)).ReadObject(stream);
+            if (next.Window != null) { WindowCommand(next.Window); return; }
             Song old = song;
             song = next;
 
@@ -182,6 +202,7 @@ namespace MusicMini
 
         void Seek_Click(object sender, MouseButtonEventArgs e)
         {
+            e.Handled = true; // jangan ikut menggeser jendela
             if (song.Duration > 0) Send("seek", Math.Floor(song.Duration * e.GetPosition(Seek).X / Seek.ActualWidth));
         }
 
@@ -223,7 +244,7 @@ namespace MusicMini
             {
                 mini = small;
                 Mini.Visibility = mini ? Visibility.Visible : Visibility.Collapsed;
-                Web.Visibility = mini ? Visibility.Collapsed : Visibility.Visible;
+                Full.Visibility = mini ? Visibility.Collapsed : Visibility.Visible;
                 ApplyPin();
                 UpdateMemory();
             }
@@ -261,6 +282,38 @@ namespace MusicMini
         }
 
         void Expand_Click(object sender, RoutedEventArgs e) => SwitchSize();
+        void Minimize_Click(object sender, RoutedEventArgs e) => WindowState = WindowState.Minimized;
+        void Maximize_Click(object sender, RoutedEventArgs e) => ToggleMaximize();
+        void Close_Click(object sender, RoutedEventArgs e) => Close();
+        void ToggleMaximize() => WindowState = WindowState == WindowState.Maximized ? WindowState.Normal : WindowState.Maximized;
+
+        void Drag_MouseDown(object sender, MouseButtonEventArgs e)
+        {
+            if (e.ClickCount == 2 && !mini) ToggleMaximize();
+            else Native.Drag(hwnd);
+        }
+
+        void WindowCommand(string command)
+        {
+            if (command == "ready") { Strip.Visibility = Visibility.Collapsed; SendMaximized(); }
+            else if (command == "minimize") WindowState = WindowState.Minimized;
+            else if (command == "maximize") ToggleMaximize();
+            else if (command == "mini") ShrinkToCorner();
+            else if (command == "close") Dispatcher.BeginInvoke(new Action(Close));
+            else if (command == "drag") Native.Drag(hwnd);
+        }
+
+        void SendMaximized() => Send("maximized", WindowState == WindowState.Maximized ? 1 : 0);
+
+        // Windows menaruh tepi jendela maximize di luar layar, jadi isinya digeser ke dalam
+        void FitMaximized()
+        {
+            Root.Margin = new Thickness(0);
+            if (WindowState != WindowState.Maximized) return;
+            Thickness edge = Native.Overflow(hwnd);
+            double scale = PresentationSource.FromVisual(this).CompositionTarget.TransformToDevice.M11;
+            Root.Margin = new Thickness(edge.Left / scale, edge.Top / scale, edge.Right / scale, edge.Bottom / scale);
+        }
 
         void OnKey(object sender, KeyEventArgs e)
         {
@@ -269,11 +322,30 @@ namespace MusicMini
             SwitchSize();
         }
 
+        bool backToMaximized;
+
+        /// <summary>Jadi player kecil di pojok kanan bawah layar.</summary>
+        void ShrinkToCorner()
+        {
+            if (mini) return;
+            Rect area = SystemParameters.WorkArea;
+            miniBounds = new Rect(area.Right - miniBounds.Width, area.Bottom - miniBounds.Height, miniBounds.Width, miniBounds.Height);
+            SwitchSize();
+        }
+
         void SwitchSize()
         {
+            bool maximize = mini && backToMaximized;
+            backToMaximized = WindowState == WindowState.Maximized;
             if (WindowState != WindowState.Normal) WindowState = WindowState.Normal;
             Rect now = new Rect(Left, Top, ActualWidth, ActualHeight);
-            if (mini) { miniBounds = now; Place(fullBounds); }
+            beforeDrag = Rect.Empty;
+            if (mini)
+            {
+                miniBounds = now;
+                Place(fullBounds);
+                if (maximize) WindowState = WindowState.Maximized;
+            }
             else { fullBounds = now; Place(miniBounds); }
         }
 
@@ -285,7 +357,7 @@ namespace MusicMini
             Rect area = SystemParameters.WorkArea;
             double width = Math.Min(1100, area.Width * 0.9), height = Math.Min(740, area.Height * 0.9);
             fullBounds = new Rect(area.Left + (area.Width - width) / 2, area.Top + (area.Height - height) / 2, width, height);
-            miniBounds = new Rect(area.Right - 396, area.Bottom - 166, 380, 150);
+            miniBounds = new Rect(area.Right - 360, area.Bottom - 112, 360, 112);
             try
             {
                 double[] v = File.ReadAllText(SettingsFile).Split(' ').Select(x => double.Parse(x, CultureInfo.InvariantCulture)).ToArray();

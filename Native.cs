@@ -21,6 +21,30 @@ namespace MusicMini
         [DllImport("dwmapi.dll")] static extern int DwmSetIconicThumbnail(IntPtr hwnd, IntPtr bitmap, int flags);
         [DllImport("dwmapi.dll")] public static extern int DwmInvalidateIconicBitmaps(IntPtr hwnd);
 
+        struct Box { public int Left, Top, Right, Bottom; }
+        struct Monitor { public int Size; public Box Full, Work; public int Flags; }
+        [DllImport("user32.dll")] static extern bool ReleaseCapture();
+        [DllImport("user32.dll")] static extern bool GetWindowRect(IntPtr hwnd, out Box box);
+        [DllImport("user32.dll")] static extern IntPtr MonitorFromWindow(IntPtr hwnd, uint flags);
+        [DllImport("user32.dll")] static extern bool GetMonitorInfo(IntPtr monitor, ref Monitor info);
+
+        /// <summary>Memindahkan jendela seolah bar judulnya yang ditarik.</summary>
+        public static void Drag(IntPtr hwnd)
+        {
+            ReleaseCapture();
+            PostMessage(hwnd, 0xA1, new IntPtr(2), IntPtr.Zero);
+        }
+
+        /// <summary>Berapa piksel jendela melewati area kerja layar di tiap sisi.</summary>
+        public static System.Windows.Thickness Overflow(IntPtr hwnd)
+        {
+            var info = new Monitor { Size = Marshal.SizeOf(typeof(Monitor)) };
+            GetMonitorInfo(MonitorFromWindow(hwnd, 2), ref info);
+            GetWindowRect(hwnd, out Box b);
+            return new System.Windows.Thickness(Math.Max(0, info.Work.Left - b.Left), Math.Max(0, info.Work.Top - b.Top),
+                Math.Max(0, b.Right - info.Work.Right), Math.Max(0, b.Bottom - info.Work.Bottom));
+        }
+
         /// <summary>Preview di taskbar digambar sendiri (cover dan judul), bukan isi jendela.</summary>
         public static void Prepare(IntPtr hwnd)
         {

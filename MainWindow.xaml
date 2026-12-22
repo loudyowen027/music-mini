@@ -4,7 +4,11 @@
         xmlns:shell="clr-namespace:System.Windows.Shell;assembly=PresentationFramework"
         xmlns:wv="clr-namespace:Microsoft.Web.WebView2.Wpf;assembly=Microsoft.Web.WebView2.Wpf"
         Title="Music Mini" Icon="app.ico" Background="#181818" Foreground="White"
-        Width="1100" Height="740" MinWidth="300" MinHeight="130" UseLayoutRounding="True">
+        Width="1100" Height="740" MinWidth="280" MinHeight="96" UseLayoutRounding="True">
+  <!-- Tanpa bar judul Windows, tapi tetap bisa di-resize dan di-snap -->
+  <shell:WindowChrome.WindowChrome>
+    <shell:WindowChrome CaptionHeight="0" ResizeBorderThickness="6" GlassFrameThickness="0,0,0,1" CornerRadius="0" UseAeroCaptionButtons="False" />
+  </shell:WindowChrome.WindowChrome>
   <Window.Resources>
     <Style TargetType="Button">
       <Setter Property="FontFamily" Value="Segoe MDL2 Assets" />
@@ -37,9 +41,18 @@
       </shell:TaskbarItemInfo.ThumbButtonInfos>
     </shell:TaskbarItemInfo>
   </Window.TaskbarItemInfo>
-  <Grid>
-    <wv:WebView2 x:Name="Web" DefaultBackgroundColor="#181818" />
-    <Grid x:Name="Mini" Visibility="Collapsed" Background="#181818">
+  <Grid x:Name="Root" Background="#030303">
+    <DockPanel x:Name="Full">
+      <!-- Cadangan saat halaman belum punya tombol jendela sendiri, misalnya di halaman login Google -->
+      <DockPanel x:Name="Strip" DockPanel.Dock="Top" Height="36" Background="#030303" LastChildFill="False" MouseLeftButtonDown="Drag_MouseDown">
+        <Button DockPanel.Dock="Right" Content="&#xE8BB;" FontSize="10" ToolTip="Tutup" AutomationProperties.Name="Tutup" Click="Close_Click" />
+        <Button DockPanel.Dock="Right" Content="&#xE922;" FontSize="10" ToolTip="Besarkan" AutomationProperties.Name="Besarkan" Click="Maximize_Click" />
+        <Button DockPanel.Dock="Right" Content="&#xE921;" FontSize="10" ToolTip="Kecilkan ke taskbar" AutomationProperties.Name="Kecilkan" Click="Minimize_Click" />
+      </DockPanel>
+      <!-- Tepi 4 px disisakan supaya jendela tetap bisa ditarik untuk resize -->
+      <wv:WebView2 x:Name="Web" DefaultBackgroundColor="#030303" Margin="4" />
+    </DockPanel>
+    <Grid x:Name="Mini" Visibility="Collapsed" Background="#181818" MouseLeftButtonDown="Drag_MouseDown">
       <Grid.ColumnDefinitions><ColumnDefinition Width="Auto" /><ColumnDefinition /></Grid.ColumnDefinitions>
       <Grid.RowDefinitions><RowDefinition /><RowDefinition Height="Auto" /></Grid.RowDefinitions>
       <Button x:Name="CoverBox" Width="Auto" Height="Auto" Cursor="Hand" IsTabStop="False" ToolTip="Klik buat putar / jeda" AutomationProperties.Name="Cover" Click="Toggle_Click">
@@ -72,10 +85,29 @@
           <Button x:Name="PreviousButton" Content="&#xE892;" ToolTip="Sebelumnya" AutomationProperties.Name="Sebelumnya" Click="Previous_Click" />
           <Button x:Name="ToggleButton" Content="&#xE768;" ToolTip="Putar" AutomationProperties.Name="Putar" FontSize="20" Click="Toggle_Click" />
           <Button x:Name="NextButton" Content="&#xE893;" ToolTip="Berikutnya" AutomationProperties.Name="Berikutnya" Click="Next_Click" />
-          <Button DockPanel.Dock="Right" Content="&#xE740;" ToolTip="Buka tampilan penuh (Ctrl+M)" AutomationProperties.Name="Tampilan penuh" FontSize="13" Click="Expand_Click" />
           <Button x:Name="PinButton" DockPanel.Dock="Right" Content="&#xE718;" ToolTip="Selalu di atas jendela lain" AutomationProperties.Name="Selalu di atas" FontSize="13" Click="Pin_Click" />
         </DockPanel>
       </StackPanel>
+      <!-- Tombol jendela: cuma muncul saat mini player disorot -->
+      <Border Grid.ColumnSpan="2" Grid.RowSpan="2" HorizontalAlignment="Right" VerticalAlignment="Top" Background="#181818" CornerRadius="0,0,0,8" Padding="8,6,6,6">
+        <Border.Style>
+          <Style TargetType="Border">
+            <Setter Property="Opacity" Value="0" />
+            <Setter Property="IsHitTestVisible" Value="False" />
+            <Style.Triggers>
+              <DataTrigger Binding="{Binding IsMouseOver, ElementName=Mini}" Value="True">
+                <Setter Property="Opacity" Value="1" />
+                <Setter Property="IsHitTestVisible" Value="True" />
+              </DataTrigger>
+            </Style.Triggers>
+          </Style>
+        </Border.Style>
+        <StackPanel Orientation="Horizontal">
+          <Button Width="28" Height="24" FontSize="9" IsTabStop="False" Content="&#xE921;" ToolTip="Kecilkan ke taskbar" AutomationProperties.Name="Mini: kecilkan" Click="Minimize_Click" />
+          <Button Width="28" Height="24" FontSize="9" IsTabStop="False" Content="&#xE922;" ToolTip="Tampilan penuh (Ctrl+M)" AutomationProperties.Name="Mini: tampilan penuh" Click="Expand_Click" />
+          <Button Width="28" Height="24" FontSize="9" IsTabStop="False" Content="&#xE8BB;" ToolTip="Tutup" AutomationProperties.Name="Mini: tutup" Click="Close_Click" />
+        </StackPanel>
+      </Border>
     </Grid>
   </Grid>
 </Window>
